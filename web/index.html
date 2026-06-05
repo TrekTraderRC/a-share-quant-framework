@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>A股量化选股控制台</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: #07111f;
+      color: #e5eefb;
+    }
+
+    .app {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .hero {
+      padding: 28px;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at top left, rgba(34, 211, 238, .22), transparent 30%),
+        linear-gradient(135deg, #0f172a, #111827);
+      border: 1px solid rgba(148, 163, 184, .25);
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+    }
+
+    .muted {
+      color: #94a3b8;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: rgba(15, 23, 42, .88);
+      border: 1px solid rgba(148, 163, 184, .22);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      color: #cbd5e1;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    select, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, .25);
+      background: #0f172a;
+      color: #e5eefb;
+      margin-bottom: 12px;
+    }
+
+    button {
+      background: #67e8f9;
+      color: #0f172a;
+      font-weight: 800;
+      cursor: pointer;
+      border: 0;
+    }
+
+    button.secondary {
+      background: #c4b5fd;
+    }
+
+    button.warn {
+      background: #fde68a;
+    }
+
+    .status {
+      white-space: pre-wrap;
+      background: #020617;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 13px;
+      color: #cbd5e1;
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat {
+      background: rgba(30, 41, 59, .9);
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, .18);
+    }
+
+    .stat .k {
+      color: #94a3b8;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .stat .v {
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(380px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      border-radius: 18px;
+      background: rgba(15, 23, 42, .82);
+      border: 1px solid rgba(148, 163, 184, .2);
+      padding: 16px;
+    }
+
+    .card.selected {
+      border-color: rgba(34, 211, 238, .5);
+    }
+
+    .card.skipped {
+      border-color: rgba(248, 113, 113, .35);
+      opacity: .78;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .name {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .code {
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, .16);
+      color: #67e8f9;
+      font-size: 12px;
+      font-weight: 800;
+      height: fit-content;
+    }
+
+    .box {
+      background: rgba(30, 41, 59, .72);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .positive {
+      color: #86efac;
+      font-weight: 800;
+    }
+
+    .negative {
+      color: #fca5a5;
+      font-weight: 800;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1200px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, .2);
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, .15);
+      text-align: left;
+      vertical-align: top;
+      font-size: 13px;
+    }
+
+    th {
+      background: #111827;
+      color: #bae6fd;
+      position: sticky;
+      top: 0;
+    }
+
+    @media (max-width: 1000px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .cards {
+        grid-template-columns: 1fr;
+      }
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+
+<body>
+<div class="app">
+  <div class="hero">
+    <h1>A股量化选股控制台</h1>
+    <div class="muted">
+      Foundation Rule → Screener → Candidate Pool → Tracking
+    </div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <h3>1. 基础规则 Foundation</h3>
+        <label>基础关系规则</label>
+        <select id="foundationRule">
+          <option value="correlation_60d">60日收益率相关性</option>
+        </select>
+
+        <button class="warn" onclick="runCorrelation()">
+          更新60日相关性表（三个月一次）
+        </button>
+
+        <div class="muted">
+          当前建议：不频繁执行，约三个月更新一次。
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>2. 选股机制 Screener</h3>
+        <label>选股机制</label>
+        <select id="screener">
+          <option value="limitup_spillover">涨停板扩散 Limit-Up Spillover</option>
+        </select>
+
+        <label>运行模式</label>
+        <select id="runMode">
+          <option value="realtime_1440">14:40 实时扫描</option>
+          <option value="after_close_review">收盘后复盘</option>
+        </select>
+
+        <button onclick="runScreener()">执行选股</button>
+      </div>
+
+      <div class="panel">
+        <h3>3. 历史候选池</h3>
+        <button class="secondary" onclick="loadCandidatePoolList()">刷新候选池列表</button>
+        <select id="candidatePoolSelect" onchange="onCandidatePoolChanged()"></select>
+        <button onclick="loadSelectedCandidatePool()">查看所选候选池</button>
+        <button class="secondary" onclick="runTrackingForSelected()">对所选候选池执行 Tracking</button>
+        <button class="secondary" onclick="runHoldingTrackingForSelected()">对所选候选池执行持仓追踪</button>
+      </div>
+
+      <div class="panel">
+        <h3>运行日志</h3>
+        <div id="log" class="status">等待操作...</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h3 id="resultTitle">结果展示</h3>
+        <div id="stats" class="stats"></div>
+        <div id="cards" class="cards"></div>
+        <div id="tablePanel" style="margin-top:18px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentCandidateFile = null;
+  let currentRows = [];
+
+  function log(message) {
+    const box = document.getElementById("log");
+    box.textContent = typeof message === "string"
+      ? message
+      : JSON.stringify(message, null, 2);
+  }
+
+  function onCandidatePoolChanged() {
+    const file = document.getElementById("candidatePoolSelect").value;
+    currentCandidateFile = file;
+    log("已选择候选池文件：" + file);
+  }
+
+  async function apiGet(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(await res.text());
+    return await res.json();
+  }
+
+  async function apiPost(url, body) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body || {})
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return await res.json();
+  }
+
+  function num(v) {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function pct(v) {
+    const n = num(v);
+    return n === null ? "-" : n.toFixed(2) + "%";
+  }
+
+  function pctDecimal(v) {
+    const n = num(v);
+    return n === null ? "-" : (n * 100).toFixed(2) + "%";
+  }
+
+  function corr(v) {
+    const n = num(v);
+    return n === null ? "-" : n.toFixed(4);
+  }
+
+  function safe(v) {
+    return v === undefined || v === null || v === "" ? "-" : String(v);
+  }
+
+  function classByNumber(v) {
+    const n = num(v);
+    if (n === null) return "";
+    return n >= 0 ? "positive" : "negative";
+  }
+
+  function avg(values) {
+    const nums = values.map(num).filter(v => Number.isFinite(v));
+    if (!nums.length) return null;
+    return nums.reduce((a, b) => a + b, 0) / nums.length;
+  }
+
+  function classByDecimal(v) {
+    const n = parseFloat(v);
+    if (!Number.isFinite(n)) return "";
+    return n >= 0 ? "positive" : "negative";
+  }
+
+  async function runCorrelation() {
+    try {
+      log("正在生成60日相关性表，这一步可能耗时较久...");
+      const result = await apiPost("/api/run/correlation", {
+        window: 60,
+        top_n: 20,
+        max_stocks: null
+      });
+      log(result);
+      alert("相关性表生成完成。");
+    } catch (err) {
+      log(String(err));
+      alert("相关性表生成失败。");
+    }
+  }
+
+  async function runScreener() {
+    try {
+      const foundationRule = document.getElementById("foundationRule").value;
+      const screener = document.getElementById("screener").value;
+      const mode = document.getElementById("runMode").value;
+
+      log("正在执行选股，请等待...");
+      const result = await apiPost("/api/run/screener", {
+        foundation_rule: foundationRule,
+        screener: screener,
+        mode: mode
+      });
+
+      currentCandidateFile = result.result_file;
+      currentRows = result.data.rows;
+
+      document.getElementById("resultTitle").textContent =
+        "候选池结果：" + result.result_file;
+
+      renderCandidatePool(currentRows);
+
+      log({
+        message: result.message,
+        result_file: result.result_file,
+        row_count: result.data.row_count
+      });
+
+      await loadCandidatePoolList();
+
+    } catch (err) {
+      log(String(err));
+      alert("选股执行失败。");
+    }
+  }
+
+  async function loadCandidatePoolList() {
+    try {
+      const files = await apiGet("/api/candidate-pools");
+      const select = document.getElementById("candidatePoolSelect");
+
+      select.innerHTML = files.map(f => {
+        return `<option value="${f.file}">${f.file} ｜ ${f.modified_time}</option>`;
+      }).join("");
+
+      log("候选池列表已刷新，共 " + files.length + " 个文件。");
+
+    } catch (err) {
+      log(String(err));
+    }
+  }
+
+  async function loadSelectedCandidatePool() {
+    try {
+      const file = document.getElementById("candidatePoolSelect").value;
+      if (!file) {
+        alert("没有可选择的候选池文件。");
+        return;
+      }
+
+      const result = await apiGet("/api/candidate-pools/" + file);
+
+      currentCandidateFile = file;
+      currentRows = result.rows;
+
+      document.getElementById("resultTitle").textContent =
+        "候选池结果：" + file;
+
+      renderCandidatePool(currentRows);
+
+      log({
+        message: "候选池读取完成",
+        file: file,
+        row_count: result.row_count
+      });
+
+    } catch (err) {
+      log(String(err));
+      alert("读取候选池失败。");
+    }
+  }
+
+  async function runTrackingForSelected() {
+    try {
+    const selectedFromDropdown = document.getElementById("candidatePoolSelect").value;
+
+    const file = selectedFromDropdown || currentCandidateFile;
+
+    if (!file) {
+      alert("请先选择或生成一个候选池文件。");
+      return;
+    }
+
+    currentCandidateFile = file;
+
+    log("正在执行 Tracking：" + file);
+
+    const result = await apiPost("/api/run/tracking", {
+      candidate_pool_file: file
+    });
+
+    document.getElementById("resultTitle").textContent =
+      "Tracking结果：" + result.result_file;
+
+    renderTracking(result.data.rows);
+
+    log({
+      message: result.message,
+      candidate_pool_file: file,
+      result_file: result.result_file,
+      row_count: result.data.row_count
+    });
+
+    } catch (err) {
+        log(String(err));
+        alert("Tracking执行失败。");
+    }
+  }
+
+  async function runHoldingTrackingForSelected() {
+    try {
+        const selectedFromDropdown = document.getElementById("candidatePoolSelect").value;
+        const file = selectedFromDropdown || currentCandidateFile;
+
+        if (!file) {
+        alert("请先选择或生成一个候选池文件。");
+        return;
+        }
+
+        currentCandidateFile = file;
+
+        log("正在执行持仓追踪：" + file);
+
+        const result = await apiPost("/api/run/holding-tracking", {
+        candidate_pool_file: file
+        });
+
+        document.getElementById("resultTitle").textContent =
+        "持仓追踪结果：" + result.result_file;
+
+        renderHoldingTracking(result.data.rows);
+
+        log({
+        message: result.message,
+        candidate_pool_file: file,
+        result_file: result.result_file,
+        row_count: result.data.row_count
+        });
+
+    } catch (err) {
+        log(String(err));
+        alert("持仓追踪执行失败。");
+    }
+  }
+  
+  
+  function renderCandidatePool(rows) {
+    const selected = rows.filter(r => r.status === "selected");
+    const skipped = rows.filter(r => r.status === "skipped");
+
+    const avgPct = avg(selected.map(r => r.selected_pct_change));
+    const avgCorr = avg(selected.map(r => r.selected_correlation));
+
+    document.getElementById("stats").innerHTML = `
+      <div class="stat"><div class="k">总记录</div><div class="v">${rows.length}</div></div>
+      <div class="stat"><div class="k">Selected</div><div class="v">${selected.length}</div></div>
+      <div class="stat"><div class="k">Skipped</div><div class="v">${skipped.length}</div></div>
+      <div class="stat"><div class="k">平均入池涨幅</div><div class="v">${avgPct === null ? "-" : avgPct.toFixed(2) + "%"}</div></div>
+      <div class="stat"><div class="k">平均相关系数</div><div class="v">${avgCorr === null ? "-" : avgCorr.toFixed(3)}</div></div>
+    `;
+
+    document.getElementById("cards").innerHTML = rows.map(r => `
+      <div class="card ${safe(r.status)}">
+        <div class="row">
+          <div>
+            <div class="name">${safe(r.reference_name)} <span class="code">${safe(r.reference_code)}</span></div>
+            <div class="muted">参照股 / 涨幅 <span class="${classByNumber(r.reference_pct_change)}">${pct(r.reference_pct_change)}</span> ｜ 波动率 ${pctDecimal(r.reference_volatility)}</div>
+          </div>
+          <div class="badge">${safe(r.status)}</div>
+        </div>
+
+        <div class="box">
+          <strong>候选1：</strong>${safe(r.candidate_1_display)}<br>
+          <strong>候选2：</strong>${safe(r.candidate_2_display)}<br>
+          <strong>候选3：</strong>${safe(r.candidate_3_display)}
+        </div>
+
+        <div class="box">
+          <strong>最终入池：</strong>
+          ${r.status === "selected"
+            ? `${safe(r.selected_name)} ${safe(r.selected_code)} ｜ 涨幅 <span class="${classByNumber(r.selected_pct_change)}">${pct(r.selected_pct_change)}</span> ｜ 相关 ${corr(r.selected_correlation)} ｜ 顺位 ${safe(r.selected_rank_in_group)}`
+            : "无"}
+        </div>
+
+        <div class="muted" style="margin-top:10px;">${safe(r.reason)}</div>
+      </div>
+    `).join("");
+
+    renderCandidateTable(rows);
+  }
+
+  function renderCandidateTable(rows) {
+    const cols = [
+      "trade_date",
+      "reference_name",
+      "reference_code",
+      "reference_pct_change",
+      "reference_volatility",
+      "candidate_1_display",
+      "candidate_2_display",
+      "candidate_3_display",
+      "status",
+      "selected_name",
+      "selected_code",
+      "selected_pct_change",
+      "selected_correlation",
+      "selected_corr_rank",
+      "reason"
+    ];
+
+    renderTable(rows, cols);
+  }
+
+  function renderTracking(rows) {
+    const done = rows.filter(r => r.tracking_status === "done");
+    const wins = done.filter(r =>
+      r.continued_up_text === "是" ||
+      r.continued_up === "True" ||
+      r.continued_up === "true"
+    );
+
+    const avgHigh = avg(done.map(r => r.next_high_return));
+    const avgClose = avg(done.map(r => r.next_close_return));
+
+    document.getElementById("stats").innerHTML = `
+      <div class="stat"><div class="k">完成跟踪</div><div class="v">${done.length}</div></div>
+      <div class="stat"><div class="k">上涨数量</div><div class="v">${wins.length}</div></div>
+      <div class="stat"><div class="k">胜率</div><div class="v">${done.length ? (wins.length / done.length * 100).toFixed(2) + "%" : "-"}</div></div>
+      <div class="stat"><div class="k">平均最高收益</div><div class="v">${avgHigh === null ? "-" : (avgHigh * 100).toFixed(2) + "%"}</div></div>
+      <div class="stat"><div class="k">平均收盘收益</div><div class="v">${avgClose === null ? "-" : (avgClose * 100).toFixed(2) + "%"}</div></div>
+    `;
+
+    document.getElementById("cards").innerHTML = "";
+
+    const cols = [
+      "signal_date",
+      "reference_name",
+      "reference_code",
+      "selected_name",
+      "selected_code",
+      "entry_price",
+      "next_trade_date",
+      "next_open_return_pct",
+      "next_high_return_pct",
+      "next_low_return_pct",
+      "next_close_return_pct",
+      "continued_up_text",
+      "selected_correlation",
+      "tracking_status",
+      "tracking_note"
+    ];
+
+    renderTable(rows, cols);
+  }
+
+  function renderTable(rows, cols) {
+    if (!rows.length) {
+      document.getElementById("tablePanel").innerHTML = "<div class='muted'>没有数据</div>";
+      return;
+    }
+
+    const head = cols.map(c => `<th>${c}</th>`).join("");
+
+    const body = rows.map(r => `
+      <tr>
+        ${cols.map(c => `<td>${safe(r[c])}</td>`).join("")}
+      </tr>
+    `).join("");
+
+    document.getElementById("tablePanel").innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr>${head}</tr></thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  loadCandidatePoolList();
+
+  function renderHoldingTracking(rows) {
+    const holding = rows.filter(r => r.holding_status === "holding");
+
+    const profitable = holding.filter(r => {
+        const v = parseFloat(r.current_return);
+        return Number.isFinite(v) && v > 0;
+    });
+
+    const avgCurrent = avg(holding.map(r => r.current_return));
+    const avgMaxProfit = avg(holding.map(r => r.max_floating_profit));
+    const avgDrawdown = avg(holding.map(r => r.max_drawdown));
+
+    document.getElementById("stats").innerHTML = `
+        <div class="stat"><div class="k">完成追踪</div><div class="v">${holding.length}</div></div>
+        <div class="stat"><div class="k">当前盈利</div><div class="v">${profitable.length}</div></div>
+        <div class="stat"><div class="k">盈利比例</div><div class="v">${holding.length ? (profitable.length / holding.length * 100).toFixed(2) + "%" : "-"}</div></div>
+        <div class="stat"><div class="k">平均当前收益</div><div class="v">${avgCurrent === null ? "-" : (avgCurrent * 100).toFixed(2) + "%"}</div></div>
+        <div class="stat"><div class="k">平均最大浮盈</div><div class="v">${avgMaxProfit === null ? "-" : (avgMaxProfit * 100).toFixed(2) + "%"}</div></div>
+    `;
+
+    document.getElementById("cards").innerHTML = rows.map(r => `
+        <div class="card ${safe(r.holding_status)}">
+        <div class="row">
+            <div>
+            <div class="name">${safe(r.selected_name)} <span class="code">${safe(r.selected_code)}</span></div>
+            <div class="muted">参照股：${safe(r.reference_name)} ${safe(r.reference_code)}</div>
+            </div>
+            <div class="badge">${safe(r.holding_status)}</div>
+        </div>
+
+        <div class="box">
+            <strong>信号日：</strong>${safe(r.signal_date)}<br>
+            <strong>最新交易日：</strong>${safe(r.latest_trade_date)}<br>
+            <strong>持仓天数：</strong>${safe(r.holding_days)}
+        </div>
+
+        <div class="box">
+            <strong>入池价：</strong>${safe(r.entry_price)}<br>
+            <strong>最新收盘价：</strong>${safe(r.latest_close)}<br>
+            <strong>当前收益：</strong><span class="${classByDecimal(r.current_return)}">${safe(r.current_return_pct)}</span><br>
+            <strong>最大浮盈：</strong><span class="${classByDecimal(r.max_floating_profit)}">${safe(r.max_floating_profit_pct)}</span><br>
+            <strong>最大回撤：</strong><span class="${classByDecimal(r.max_drawdown)}">${safe(r.max_drawdown_pct)}</span>
+        </div>
+        </div>
+    `).join("");
+
+    const cols = [
+        "signal_date",
+        "reference_name",
+        "reference_code",
+        "selected_name",
+        "selected_code",
+        "entry_price",
+        "latest_trade_date",
+        "holding_days",
+        "latest_close",
+        "current_return_pct",
+        "max_floating_profit_pct",
+        "max_drawdown_pct",
+        "selected_correlation",
+        "holding_status",
+        "tracking_note"
+    ];
+
+    renderTable(rows, cols);
+  }
+</script>
+</body>
+</html>

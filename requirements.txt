@@ -1,0 +1,9 @@
+akshare
+pandas
+numpy
+openpyxl
+efinance
+baostock
+mootdx
+fastapi
+uvicorn
